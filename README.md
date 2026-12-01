@@ -41,6 +41,7 @@
 | 14 | ✈️ **[rp2040-skyace](https://github.com/pondahai/rp2040-skyace)**（SKY ACE） | 直向捲軸空戰射擊，玩法致敬 1943：能量條、翻滾閃避、空戰與船艦關輪流、魔王戰 | C，以 rp2040-retro-sdk 撰寫 | 子專案 |
 | 15 | 🐸 **[rp2040-hopper](https://github.com/pondahai/rp2040-hopper)**（HOPPER） | 橫向捲軸平台跳躍：青蛙踩甲蟲、收金幣、抓終點旗，3 關 ASCII 關卡 | C，以 rp2040-retro-sdk 撰寫 | 子專案 |
 | 16 | 🏎️ **[rp2040-nightrun](https://github.com/pondahai/rp2040-nightrun)**（NIGHT RUN） | 偽 3D 夜間公路賽車：檢查點計時、車流、氮氣，5 關、可自訂賽道 | C，以 rp2040-retro-sdk 撰寫 | 子專案 |
+| 17 | 🚀 **[rp2040-starlance](https://github.com/pondahai/rp2040-starlance)**（STAR LANCE） | 橫向捲軸太空射擊，玩法致敬 80 年代橫捲射擊：三種地形輪流、火力 4 級、炸彈、魔王艦 | C，以 rp2040-retro-sdk 撰寫 | 子專案 |
 
 ### 1. FPS 經典移植
 🔫 **[rp2040-doom-ili9341](https://github.com/pondahai/rp2040-doom-ili9341)**
@@ -112,6 +113,11 @@
 🏎️ **[rp2040-nightrun（NIGHT RUN）](https://github.com/pondahai/rp2040-nightrun)**
 偽 3D 夜間公路賽車：A 油門、B 煞車、左右轉向，在時限內跑到下一個檢查點就加時間。公路有彎道與上下坡，過彎時離心力把車往外推；撞到路燈或方向牌會減速失控，要閃過換車道的車流；撿紅色燃料罐補氮氣，A+B 噴出去衝到 385 km/h。5 關（郊外、沙漠、森林、海岸、雪山）越後面彎越急、加的時間越少，難度曲線用電腦端的自動駕駛模擬調過。螢幕 SPI 跑 62.5 MHz、每幀整個畫面重畫，穩定 30 fps；最高分存在 SD 卡，放 `nightrun.trk` 可換成自訂賽道（純文字格式）。公路投影寫進 SDK 的 `lib/road`，之後的賽車類遊戲可以共用。Release 提供可直接燒錄的 `nightrun_standalone.uf2`，以及給載入器用的 `nightrun.uf2` + 封面 `NIGHTRUN.RAW`。
 <img width="640" height="480" alt="NIGHT RUN" src="https://raw.githubusercontent.com/pondahai/rp2040-nightrun/main/docs/screenshot.png" />
+
+### 17. 原生橫向捲軸射擊
+🚀 **[rp2040-starlance（STAR LANCE）](https://github.com/pondahai/rp2040-starlance)**
+橫向捲軸太空射擊，玩法致敬 80 年代的橫捲射擊：方向鍵移動、A 按住連射、B 放炸彈清掉全畫面敵彈並重創所有敵人。三種地形輪流出現——小行星帶（只有地面）、水晶洞窟、鋼鐵要塞——天花板與地面越來越窄，撞到地形就墜毀。敵人有正弦／俯衝飛碟編隊、會停下瞄準再衝刺的鏢機、隕石，以及黏在地形上的砲台。火力分 4 級，撿編隊最後一架掉的 `P` 依序拿到雙發 → 斜射 → 兩架跟隨僚機，被擊落降一級並掉回一顆 `P`。約 60 秒後出現 WARNING，魔王艦以扇形彈幕加瞄準彈應戰，半血後叫出鏢機；打倒進下一關，關卡循環且越來越難，每 50,000 分加一架。建置產出兩種：可直接燒錄的 `starlance_standalone.uf2`，以及給載入器用的 `starlance.uf2` + 封面 `STARLANCE.RAW`（本專案目前還沒發 Release，也還沒收進 bundle，需自行編譯）。
+<img width="640" height="480" alt="STAR LANCE" src="https://raw.githubusercontent.com/pondahai/rp2040-starlance/main/docs/screenshot.png" />
 
 ---
 
