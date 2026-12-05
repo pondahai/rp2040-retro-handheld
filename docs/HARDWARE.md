@@ -158,7 +158,84 @@ Shift 排列是照**現代 PC 鍵盤**排的，不是 Apple II+ 的排法。鍵�
 
 ---
 
-## 3. 給新韌體作者
+## 3. 電源路徑與電量量測
+
+> 出處：KiCad 線路圖 `mca_game_console/v3_7_2_folding_keyboard.kicad_sch`
+> （2026-12-05 以 `kicad-cli` 匯出 netlist 追線）。
+
+### 3.1 電源路徑
+
+```
+USB VBUS ──┬── U6 MCP73831 (VDD) ── VBAT ──┬── +BATT（BT1/BT2，1S 鋰電）
+           │    PROG = 5.1kΩ → 充電約 196mA │
+           │    STAT → 1kΩ → D4 LED         │  Q1 PMOS
+           └── Q1 Gate                      D = +BATT
+                                            S = VSYS ── Pico VSYS、U3 PAM8302
+Pico 板內：VBUS ─蕭特基─ VSYS
+電源開關：SW1 / SW13 把 3V3_EN 拉到 GND（關閉 Pico 的 3.3V 穩壓）
+```
+
+這是 MCP73831 datasheet 的 **load-sharing** 接法：
+
+| 狀態 | Q1 | VSYS 來源 | VSYS 電壓 |
+| :--- | :-: | :--- | :--- |
+| 沒插 USB | 導通（Gate = 0V） | 電池經 PMOS | ≈ VBAT（只差幾十 mV，**沒有二極體壓降**） |
+| 插著 USB | 截止（Gate = 5V） | VBUS 經 Pico 內建蕭特基 | ≈ 4.7V，電池只負責充電 |
+
+關機只關 3.3V 穩壓，**電池到 VSYS 仍是接通的**。Pico 板上 VSYS 分壓
+（200k + 100k）會常時漏電約 13µA（約 10mAh／月），可忽略。
+
+### 3.2 電量量測：直接用 Pico 板載腳位，不需加零件
+
+| 腳位 | Pico 板上的用途 | 用法 |
+| :--- | :--- | :--- |
+| GPIO29 / ADC3 | VSYS ÷ 3（R5 200k / R6 100k） | `讀數 × 3.3 / 4096 × 3` = VSYS；沒插 USB 時 ≈ 電池電壓 |
+| GPIO24 | VBUS 偵測 | 高 = 插著 USB → 顯示「充電中」，此時讀不到電池電壓 |
+| GPIO23 | SMPS 模式 | 量測前拉高（PWM 模式），ADC 雜訊較小 |
+
+```c
+#include "hardware/adc.h"
+
+adc_init();
+adc_gpio_init(29);
+adc_select_input(3);            // GPIO29 = ADC3
+
+uint32_t sum = 0;
+for (int i = 0; i < 16; i++) sum += adc_read();
+float vbat = (sum / 16.0f) * 3.3f / 4096.0f * 3.0f;
+```
+
+電壓 → 電量概估（只看電壓，建議分 4–5 格、加遲滯）：
+
+| 電池電壓 | 約略電量 |
+| :--- | :--- |
+| 4.20V | 100% |
+| 3.85V | 約 60% |
+| 3.70V | 約 30% |
+| 3.50V | 約 10%，警告 |
+| 3.30V | 關機 |
+
+**注意事項：**
+
+- **限 Pico（非 Pico W）**。Pico W 的 GPIO29 同時是 CYW43 的 SPI 時脈。
+- **ADC 只有一顆**。`rp2040-retro-sdr` 用 GP27 連續取樣時不能同時讀電量，
+  要跳過或在取樣空檔切換多工器。
+- **讀不到「已充飽」**：MCP73831 的 STAT 只接 LED。若要在螢幕顯示，可把
+  STAT 拉到空腳（如 GPIO26），但 STAT 充飽時輸出 VBUS 5V，**必須分壓**
+  （例如 10k / 20k）後才能接 GPIO。
+
+### 3.3 線路圖與本文件的出入（待確認）
+
+v3_7_2 線路圖與 §1 接腳表有兩處不一致，尚未確認哪個是現行：
+
+- **GPIO27**：線路圖上有 R29 330k 接 3V3、R28 47k 接 AGND、C14 1nF 與天線座
+  J11 —— 是 SDR 的偏壓輸入，不是「空出」。
+- **GPIO28**：線路圖上未連接，遊戲按鍵改由 74HC165（U8）讀取，與 §2
+  「直接接 GPIO」不同。
+
+---
+
+## 4. 給新韌體作者
 
 ### 接腳以外，還有兩件事會咬人
 
@@ -187,7 +264,7 @@ Shift 排列是照**現代 PC 鍵盤**排的，不是 Apple II+ 的排法。鍵�
 
 ---
 
-## 4. 這張表的出處與交叉驗證
+## 5. 這張表的出處與交叉驗證
 
 2026-09-12 盤點了生態系內所有記載接腳的 repo，**數字全部一致、沒有矛盾**：
 
